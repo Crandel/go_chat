@@ -18,8 +18,8 @@ func (str *Storage) ReadRooms() ([]rdn.Room, error) {
 func (str *Storage) ReadRoom(rid string) (rdn.Room, error) {
 	const op lg.Stk = "memory.ReadRoom"
 	str.RLock()
+	defer str.RUnlock()
 	room, exists := str.Rooms[rid]
-	str.RUnlock()
 	if !exists {
 		return rdn.Room{}, lg.New(op, "No rooms with id "+rid)
 	}
@@ -53,10 +53,10 @@ func (str *Storage) ReadUser(uid rdn.UserId) (rdn.User, error) {
 	return s_user.ConvertUserToReading(), nil
 }
 
+// The caller must hold the read lock while reading rooms and messages.
 func (str *Storage) collectRoomMessages(name string) rdn.Room {
 	rRoom := rdn.Room{Name: name}
 	rMessages := make(map[rdn.UserId][]rdn.Message)
-	str.RLock()
 	for _, m := range str.Messages {
 		if m.RoomName == name {
 			ruid := m.UserID.ConvertUserIdToReading()
@@ -68,7 +68,6 @@ func (str *Storage) collectRoomMessages(name string) rdn.Room {
 			rMessages[ruid] = append(rMessages[ruid], rMessage)
 		}
 	}
-	str.RUnlock()
 	if len(rMessages) > 0 {
 		rRoom.Messages = rMessages
 	}
