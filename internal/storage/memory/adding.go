@@ -16,18 +16,12 @@ func (str *Storage) AddRoom(rn string) (string, error) {
 		)
 	}
 	str.Lock()
+	defer str.Unlock()
 	if str.Rooms == nil {
 		str.Rooms = make(map[string]Room)
-	} else {
-		_, exists := str.Rooms[rn]
-		if exists {
-			return rn, nil
-		}
 	}
-	str.Unlock()
-	mr := Room{Name: rn, Created: time.Now()}
-	str.Lock()
-	str.Rooms[mr.Name] = mr
-	str.Unlock()
-	return mr.Name, nil
+	if _, exists := str.Rooms[rn]; !exists {
+		str.Rooms[rn] = Room{Name: rn, Created: time.Now()}
+	}
+	return rn, nil
 }
